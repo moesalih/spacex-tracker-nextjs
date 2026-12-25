@@ -26,13 +26,15 @@ function SmallDot({
   cx,
   cy,
   fill,
+  r = DOT_RADIUS,
 }: {
   cx?: number
   cy?: number
   fill?: string
+  r?: number
 }) {
   if (cx == null || cy == null) return null
-  return <circle cx={cx} cy={cy} r={DOT_RADIUS} fill={fill} />
+  return <circle cx={cx} cy={cy} r={r} fill={fill} />
 }
 
 function formatYearTick(value: number | string) {
@@ -73,18 +75,41 @@ function getYAxis(points: BoosterScatterPoint[]): {
   domain: [number, number]
   ticks: number[]
 } {
-  const min = 1040
-  const ys = points.map((point) => point.y).filter((y) => y >= min)
-  if (ys.length === 0) return { domain: [min, min + 10], ticks: [min] }
+  const allYs = points.map((point) => point.y)
+  if (allYs.length === 0) return { domain: [0, 10], ticks: [0] }
 
-  const max = Math.max(...ys)
-  const domainMax = Math.ceil(max / 10) * 10
+  const maxAll = Math.max(...allYs)
+  if (maxAll >= 1000) {
+    const min = 1040
+    const ys = allYs.filter((y) => y >= min)
+    if (ys.length === 0) return { domain: [min, min + 10], ticks: [min] }
+
+    const max = Math.max(...ys)
+    const domainMax = Math.ceil(max / 10) * 10
+    const ticks: number[] = []
+    for (let y = min; y <= domainMax; y += 10) {
+      ticks.push(y)
+    }
+
+    return { domain: [min, domainMax], ticks }
+  }
+
+  const minVal = Math.min(...allYs)
+  const range = maxAll - minVal
+  const step = range <= 15 ? 1 : range <= 40 ? 2 : range <= 100 ? 5 : 10
+  let domainMin = Math.floor(minVal / step) * step
+  let domainMax = Math.ceil(maxAll / step) * step
+  if (domainMin === domainMax) {
+    domainMin -= step
+    domainMax += step
+  }
+
   const ticks: number[] = []
-  for (let y = min; y <= domainMax; y += 10) {
+  for (let y = domainMin; y <= domainMax; y += step) {
     ticks.push(y)
   }
 
-  return { domain: [min, domainMax], ticks }
+  return { domain: [domainMin, domainMax], ticks }
 }
 
 function getYearAxis(points: BoosterScatterPoint[]): {
@@ -110,7 +135,13 @@ function getYearAxis(points: BoosterScatterPoint[]): {
   }
 }
 
-export function BoosterChart({ launches }: { launches: Launch[] }) {
+export function BoosterChart({
+  launches,
+  dotRadius = DOT_RADIUS,
+}: {
+  launches: Launch[]
+  dotRadius?: number
+}) {
   const { vehicles, pointsByVehicle } = getBoosterScatterByVehicle(launches)
 
   if (vehicles.length === 0) return null
@@ -181,7 +212,9 @@ export function BoosterChart({ launches }: { launches: Launch[] }) {
                 name={vehicle}
                 data={pointsByVehicle[vehicle]}
                 fill={VEHICLE_COLORS[vehicle]}
-                shape={SmallDot}
+                shape={(props: { cx?: number; cy?: number; fill?: string }) => (
+                  <SmallDot {...props} r={dotRadius} />
+                )}
                 isAnimationActive={false}
               />
             ))}

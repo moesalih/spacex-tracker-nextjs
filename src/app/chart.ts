@@ -90,9 +90,16 @@ export function getActiveVehicles(data: LaunchChartRow[]): Vehicle[] {
 export function getBoosterNumbersFromType(type: string | undefined): number[] {
   if (!type) return []
 
+  // Strip Falcon version tokens (e.g. "F9 B5", "F9 B4", "FH B5") so their
+  // block numbers aren't mistaken for Starship booster numbers like "B7".
+  const cleaned = type.replace(
+    /\b(?:F9|FH|Falcon\s+9|Falcon\s+Heavy)\s+B\d\b/gi,
+    "",
+  )
+
   const numbers: number[] = []
   const seen = new Set<number>()
-  for (const match of type.matchAll(/B(\d{4})/gi)) {
+  for (const match of cleaned.matchAll(/\b(?:Booster\s+|B)(\d+)\b/gi)) {
     const booster = Number(match[1])
     if (seen.has(booster)) continue
     seen.add(booster)

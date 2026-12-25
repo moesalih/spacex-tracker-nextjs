@@ -171,8 +171,11 @@ export default function Home() {
         <div className="flex flex-col md:flex-row  items-start md:grid md:grid-cols-12 gap-4  mb-10">
           <div className="col-span-9 min-w-0 w-full">
             {isPast && <LaunchChart launches={launches} />}
-            {family === "falcon" && isPast && !isSearchActive && (
-              <BoosterChart launches={launches} />
+            {isPast && !isSearchActive && (
+              <BoosterChart
+                launches={launches}
+                dotRadius={family === "starship" ? 5 : undefined}
+              />
             )}
 
             {isSearchActive && (
